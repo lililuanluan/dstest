@@ -117,3 +117,7 @@ fabric.properties
 
 # Output directories
 output/
+
+
+ratis/
+dstest
