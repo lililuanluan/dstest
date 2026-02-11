@@ -1,0 +1,33 @@
+TestConfig:
+  Name: aptos-test
+  Experiments: 1
+  Iterations: 1
+  WaitDuration: 200
+  StartupDuration: 300
+
+SchedulerConfig:
+  Type: "pct"
+  Steps: 20
+  Seed: 42
+  Params: {"client_request_probability": 0.01, "d": 2}
+
+NetworkConfig:
+  BaseReplicaPort: 7000
+  BaseInterceptorPort: 10000
+  Protocol: "tcp"
+  MessageType: TCP
+
+FaultConfig:
+  Faults: []
+
+ProcessConfig:
+  NumReplicas: 3
+  Timeout: 300
+  OutputDir: output
+  ReplicaScript: aptos/aptos_server.sh
+  ClientScripts: []
+  CleanScript: aptos/aptos_clean.sh
+  ReplicaParams:
+    - "/home/luanli/dstest/aptos/configs/node0"
+    - "/home/luanli/dstest/aptos/configs/node1"
+    - "/home/luanli/dstest/aptos/configs/node2"
