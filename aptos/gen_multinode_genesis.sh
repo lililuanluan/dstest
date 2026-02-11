@@ -94,20 +94,22 @@ LAYOUT_EOF
 echo "    layout.yaml created"
 
 # Copy framework - use head.mrb generated at build time
-FRAMEWORK_FILE=$(find "$APTOS_CORE/target/release/build" -name "head.mrb" 2>/dev/null | head -1)
+# Priority: 1) stable cache dir  2) release build artifacts  3) any build artifact
+FRAMEWORK_FILE="$APTOS_CORE/target/.framework_cache/head.mrb"
 if [ ! -f "$FRAMEWORK_FILE" ]; then
-    # Fallback: find the latest head.mrb under the target directory
-    APTOS_NODE_BIN_PATH="${APTOS_NODE_BIN:-$APTOS_CORE/target/release/aptos-node}"
-    FRAMEWORK_FILE=$(find "$APTOS_CORE/target" -name "head.mrb" -newer "$APTOS_NODE_BIN_PATH" 2>/dev/null | head -1)
+    FRAMEWORK_FILE=$(find "$APTOS_CORE/target/release/build" -name "head.mrb" 2>/dev/null | head -1)
 fi
 if [ ! -f "$FRAMEWORK_FILE" ]; then
     FRAMEWORK_FILE=$(find "$APTOS_CORE/target" -name "head.mrb" 2>/dev/null | head -1)
 fi
-if [ -n "$FRAMEWORK_FILE" ]; then
+if [ -f "$FRAMEWORK_FILE" ]; then
     cp "$FRAMEWORK_FILE" "$GIT_DIR/framework.mrb"
     echo "    framework.mrb copied: $FRAMEWORK_FILE"
 else
-    echo "    Warning: framework.mrb not found, attempting to continue..."
+    echo "ERROR: framework.mrb not found under $APTOS_CORE/target/" >&2
+    echo "       Make sure you have built aptos-node first:" >&2
+    echo "         cd $APTOS_CORE && cargo build --release -p aptos-node" >&2
+    exit 1
 fi
 
 # Initial commit
