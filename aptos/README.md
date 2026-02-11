@@ -1,83 +1,43 @@
-# Aptos 3-Node Consensus Test via DSTest# Aptos DSTest Integration
+# Aptos 3-Node Consensus Test via DSTest
 
+This directory contains configuration and scripts to run a 3-node Aptos validator cluster under DSTest's TCP interceptor framework.
 
+## Architecture
 
-This directory contains configuration and scripts to run a 3-node Aptos validator cluster under DSTest's TCP interceptor framework.## 当前状态
-
-
-
-## Architecture### 单节点测试 ✅ 可用
-
-
-
-```使用以下命令运行单节点测试：
-
-  Node 0 (port 7001)  ←→  TCP Interceptors (ports 10001-10007)  ←→  Node 1 (port 7002)
-
-                                    ↕```bash
-
-                              Node 2 (port 7003)cd /home/luanli/dstest
-
-```./cmd/dstest/dstest run -c aptos/aptos_simple.yml
-
+```
+  Node 0 (port 7001)  <-->  TCP Interceptors (ports 10001-10007)  <-->  Node 1 (port 7002)
+                                    |
+                              Node 2 (port 7003)
 ```
 
 - **3 validator nodes**: Each runs `aptos-node` with an independent validator identity
-
-- **TCP interceptors**: DSTest inserts transparent TCP proxies between all node pairs### 多节点测试 ⚠️ 需要设置
-
+- **TCP interceptors**: DSTest inserts transparent TCP proxies between all node pairs
   - Port mapping: `interceptor_port = BaseInterceptorPort + sender * NumReplicas + receiver`
+  - Each interceptor forwards traffic bidirectionally using `io.Copy`
+- **Noise protocol**: Nodes connect via `/ip4/127.0.0.1/tcp/<port>/noise-ik/<pubkey>/handshake/0`
+- **Seeds with `role: Validator`**: Critical -- using `seed_addrs` would default to `ValidatorFullNode` role and break consensus
 
-  - Each interceptor forwards traffic bidirectionally using `io.Copy`多节点测试需要：
+## Quick Start
 
-- **Noise protocol**: Nodes connect via `/ip4/127.0.0.1/tcp/<port>/noise-ik/<pubkey>/handshake/0`1. 生成包含多个验证者的 genesis
+```bash
+# Full run: build + genesis + test
+./run.sh
 
-- **Seeds with `role: Validator`**: Critical — using `seed_addrs` would default to `ValidatorFullNode` role and break consensus2. 为每个节点配置正确的 seed_addrs
-
-
-
-## Quick Start## 文件结构
-
-
-
-```bash- `aptos_server.sh` - 启动 Aptos 节点的脚本
-
-# Full run: build + genesis + test- `aptos_clean.sh` - 清理脚本
-
-./run.sh- `aptos_simple.yml` - 单节点 DSTest 配置
-
-- `aptos.yml` - 多节点 DSTest 配置（需要多节点 genesis）
-
-# Skip Go build (reuse existing binary)- `genesis_files/` - 生成的 genesis 文件
-
+# Skip Go build (reuse existing binary)
 ./run.sh --skip-build
 
-## 重新生成单节点配置
-
 # Skip genesis (reuse existing node configs)
+./run.sh --skip-build --skip-genesis
+```
 
-./run.sh --skip-build --skip-genesis```bash
+## Files
 
-```cd /home/luanli/dstest/aptos
-
-rm -rf genesis_files
-
-## Filestimeout 30 /home/luanli/aptos-core/target/release/aptos node run-localnet \
-
-    --test-dir genesis_files --force-restart --no-faucet --no-txn-stream
-
-| File | Description |```
-
+| File | Description |
 |------|-------------|
-
-| `run.sh` | Main entry point — orchestrates full pipeline |## 已知问题
-
+| `run.sh` | Main entry point -- orchestrates the full pipeline |
 | `aptos.yml` | DSTest configuration (3 replicas, PCT scheduler) |
-
-| `gen_multinode_genesis.sh` | Generates keys, genesis.blob, and node configs for 3 validators |1. 单节点会显示 "NoConnectedPeers" 警告 - 这是正常的，因为只有一个节点
-
-| `update_seed_addrs.py` | Updates `node.yaml` with correct `seeds` (Validator role + Noise addresses) |2. 多节点需要自定义 genesis 生成流程
-
+| `gen_multinode_genesis.sh` | Generates keys, genesis.blob, and node configs for 3 validators |
+| `update_seed_addrs.py` | Updates `node.yaml` with correct `seeds` (Validator role + Noise addresses) |
 | `aptos_server.sh` | Starts a single Aptos node (called by DSTest per replica) |
 | `aptos_clean.sh` | Kills nodes and removes runtime state |
 
@@ -103,5 +63,5 @@ rm -rf genesis_files
 
 - Aptos node binary: `/home/luanli/aptos-core/target/release/aptos-node`
 - Aptos CLI: `/home/luanli/aptos-core/target/release/aptos`
-- Python 3 with `pyyaml` and `cryptography` packages
+- Python 3 with `pyyaml` and `cryptography` packages (available in `.venv`)
 - Go toolchain (for building dstest)

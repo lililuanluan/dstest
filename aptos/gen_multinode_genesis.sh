@@ -1,7 +1,7 @@
 #!/bin/bash
 #
-# 为 DSTest 生成 3 节点 Aptos genesis
-# 使用 aptos CLI 的完整 genesis 工作流
+# Generate 3-node Aptos genesis for DSTest
+# Uses the full aptos CLI genesis workflow
 #
 set -e
 
@@ -15,32 +15,32 @@ echo "=========================================="
 echo "  Aptos 3-Node Genesis Generator"
 echo "=========================================="
 
-# 清理
+# Clean up
 rm -rf "$BASE_DIR" "$CONFIGS_DIR"
 mkdir -p "$BASE_DIR"
 
 # ==========================================
-# Step 1: 为每个节点生成密钥
+# Step 1: Generate keys for each node
 # ==========================================
 echo ""
-echo "[1/5] 生成各节点密钥..."
+echo "[1/5] Generating keys for each node..."
 for i in $(seq 0 $((NUM_NODES - 1))); do
     NODE_KEY_DIR="$BASE_DIR/keys/node$i"
     mkdir -p "$NODE_KEY_DIR"
-    # 使用确定性种子(64 hex chars)
+    # Use deterministic seed (64 hex chars)
     SEED=$(printf '%064d' $((i + 1)))
     $APTOS genesis generate-keys \
         --output-dir "$NODE_KEY_DIR" \
         --random-seed "$SEED" \
         --assume-yes 2>/dev/null
-    echo "    Node $i: 密钥已生成"
+    echo "    Node $i: keys generated"
 done
 
 # ==========================================
-# Step 2: 创建本地 git 仓库 (genesis 要求)
+# Step 2: Create local git repo (required by genesis)
 # ==========================================
 echo ""
-echo "[2/5] 创建本地 genesis 仓库..."
+echo "[2/5] Creating local genesis repository..."
 GIT_DIR="$BASE_DIR/genesis-repo"
 mkdir -p "$GIT_DIR"
 cd "$GIT_DIR"
@@ -48,12 +48,12 @@ git init --quiet
 git config user.email "test@dstest.local"
 git config user.name "dstest"
 
-# 生成 layout 模板
+# Generate layout template
 $APTOS genesis generate-layout-template \
     --output-file "$GIT_DIR/layout.yaml" \
     --assume-yes 2>/dev/null
 
-# 修改 layout.yaml
+# Modify layout.yaml
 cat > "$GIT_DIR/layout.yaml" << LAYOUT_EOF
 ---
 root_key: "F22409A93D1CD12D2FC92B5F8EB84CDCD24C348E32B3E7A720F3D2E288E63394"
@@ -81,12 +81,12 @@ employee_vesting_start: 1663456089
 employee_vesting_period_duration: 5184000
 LAYOUT_EOF
 
-echo "    layout.yaml 已创建"
+echo "    layout.yaml created"
 
-# 复制 framework - 使用编译时生成的 head.mrb
+# Copy framework - use head.mrb generated at build time
 FRAMEWORK_FILE="/home/luanli/aptos-core/target/release/build/aptos-cached-packages-e54d5ba808cf0535/out/head.mrb"
 if [ ! -f "$FRAMEWORK_FILE" ]; then
-    # 兜底: 找 target 目录下最新的 head.mrb
+    # Fallback: find the latest head.mrb under the target directory
     FRAMEWORK_FILE=$(find /home/luanli/aptos-core/target -name "head.mrb" -newer /home/luanli/aptos-core/target/release/aptos-node 2>/dev/null | head -1)
 fi
 if [ ! -f "$FRAMEWORK_FILE" ]; then
@@ -94,23 +94,23 @@ if [ ! -f "$FRAMEWORK_FILE" ]; then
 fi
 if [ -n "$FRAMEWORK_FILE" ]; then
     cp "$FRAMEWORK_FILE" "$GIT_DIR/framework.mrb"
-    echo "    framework.mrb 已复制: $FRAMEWORK_FILE"
+    echo "    framework.mrb copied: $FRAMEWORK_FILE"
 else
-    echo "    警告: 未找到 framework.mrb, 尝试继续..."
+    echo "    Warning: framework.mrb not found, attempting to continue..."
 fi
 
-# 初始提交
+# Initial commit
 cd "$GIT_DIR"
 git add -A
 git commit -m "initial layout" --quiet
 
 # ==========================================
-# Step 3: 为每个节点设置验证者配置
+# Step 3: Set validator configuration for each node
 # ==========================================
 echo ""
-echo "[3/5] 设置各节点验证者配置..."
+echo "[3/5] Setting validator configuration for each node..."
 
-# 节点监听在 BaseReplicaPort + i + 1
+# Nodes listen on BaseReplicaPort + i + 1
 BASE_REPLICA_PORT=7000
 
 for i in $(seq 0 $((NUM_NODES - 1))); do
@@ -133,10 +133,10 @@ git add -A
 git commit -m "add validators" --quiet
 
 # ==========================================
-# Step 4: 生成 genesis
+# Step 4: Generate genesis
 # ==========================================
 echo ""
-echo "[4/5] 生成 genesis.blob 和 waypoint..."
+echo "[4/5] Generating genesis.blob and waypoint..."
 
 GENESIS_OUT="$BASE_DIR/genesis-output"
 mkdir -p "$GENESIS_OUT"
@@ -147,20 +147,20 @@ $APTOS genesis generate-genesis \
     --assume-yes 2>/dev/null
 
 if [ ! -f "$GENESIS_OUT/genesis.blob" ]; then
-    echo "    错误: genesis.blob 未生成!"
-    echo "    检查 $GIT_DIR 目录内容..."
+    echo "    Error: genesis.blob was not generated!"
+    echo "    Check contents of $GIT_DIR ..."
     ls -la "$GIT_DIR"/
     exit 1
 fi
 
-echo "    genesis.blob 已生成 ($(du -h "$GENESIS_OUT/genesis.blob" | cut -f1))"
+echo "    genesis.blob generated ($(du -h "$GENESIS_OUT/genesis.blob" | cut -f1))"
 echo "    waypoint: $(cat "$GENESIS_OUT/waypoint.txt")"
 
 # ==========================================
-# Step 5: 组装每个节点的完整配置
+# Step 5: Assemble complete config for each node
 # ==========================================
 echo ""
-echo "[5/5] 组装节点配置到 $CONFIGS_DIR ..."
+echo "[5/5] Assembling node configs to $CONFIGS_DIR ..."
 mkdir -p "$CONFIGS_DIR"
 
 WAYPOINT=$(cat "$GENESIS_OUT/waypoint.txt")
@@ -170,11 +170,11 @@ for i in $(seq 0 $((NUM_NODES - 1))); do
     NODE_KEY_DIR="$BASE_DIR/keys/node$i"
     mkdir -p "$NODE_DIR/data"
 
-    # 复制 genesis.blob 和 waypoint
+    # Copy genesis.blob and waypoint
     cp "$GENESIS_OUT/genesis.blob" "$NODE_DIR/"
     cp "$GENESIS_OUT/waypoint.txt" "$NODE_DIR/"
 
-    # 复制密钥文件
+    # Copy key files
     cp "$NODE_KEY_DIR/validator-identity.yaml" "$NODE_DIR/"
     [ -f "$NODE_KEY_DIR/vfn-identity.yaml" ] && cp "$NODE_KEY_DIR/vfn-identity.yaml" "$NODE_DIR/"
 
@@ -270,12 +270,12 @@ done
 
 echo ""
 echo "=========================================="
-echo "  Genesis 生成完成!"
+echo "  Genesis generation complete!"
 echo "=========================================="
 echo ""
-echo "节点配置目录: $CONFIGS_DIR"
-echo "节点数量: $NUM_NODES"
+echo "Node config directory: $CONFIGS_DIR"
+echo "Number of nodes: $NUM_NODES"
 echo "Waypoint: $WAYPOINT"
 echo ""
-echo "下一步: 运行 update_seed_addrs.py 更新 seed_addrs"
-echo "然后: cd /home/luanli/dstest && ./cmd/dstest/dstest run -c aptos/aptos.yml"
+echo "Next: run update_seed_addrs.py to update seeds"
+echo "Then: cd /home/luanli/dstest && ./cmd/dstest/dstest run -c aptos/aptos.yml"
