@@ -61,7 +61,8 @@ This directory contains configuration and scripts to run a 3-node Aptos validato
 
 ## Prerequisites
 
-- Aptos node binary: `/home/luanli/aptos-core/target/release/aptos-node`
-- Aptos CLI: `/home/luanli/aptos-core/target/release/aptos`
+- Aptos node binary: `$APTOS_CORE/target/release/aptos-node` (built by `run.sh` step 1)
+- Aptos CLI: `$APTOS_CORE/target/release/aptos` (built by `run.sh` step 2)
+- `APTOS_CORE` env var pointing to the aptos-core repo (default: sibling directory `../aptos-core`)
 - Python 3 with `pyyaml` and `cryptography` packages (available in `.venv`)
 - Go toolchain (for building dstest)

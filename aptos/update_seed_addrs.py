@@ -1,4 +1,4 @@
-#!/home/luanli/dstest/.venv/bin/python3
+#!/usr/bin/env python3
 """
 Update node.yaml seeds (not seed_addrs!) with correct Aptos network address format
 and Validator role. Using 'seeds' instead of 'seed_addrs' is critical because
@@ -6,15 +6,22 @@ seed_addrs always assigns PeerRole::ValidatorFullNode, but we need PeerRole::Val
 for validators to recognize each other and establish consensus connections.
 
 Address format: /ip4/127.0.0.1/tcp/<port>/noise-ik/<pubkey_hex>/handshake/0
+
+Usage: python3 update_seed_addrs.py <aptos_dir>
+  aptos_dir: path to the aptos directory (containing configs/ and aptos.yml)
 """
 import sys
 from pathlib import Path
 import yaml
 from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey
 
-ROOT = Path('/home/luanli/dstest/aptos')
+if len(sys.argv) < 2:
+    print("Usage: python3 update_seed_addrs.py <aptos_dir>", file=sys.stderr)
+    sys.exit(1)
+
+ROOT = Path(sys.argv[1])
 CONFIGS = ROOT / 'configs'
-APTOPTS = Path('/home/luanli/dstest/aptos/aptos.yml')
+APTOPTS = ROOT / 'aptos.yml'
 
 with open(str(APTOPTS), 'r') as f:
     doc = yaml.safe_load(f)

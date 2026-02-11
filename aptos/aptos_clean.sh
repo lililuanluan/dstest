@@ -9,7 +9,8 @@
 
 set -e
 
-CONFIG_BASE="${1:-/home/luanli/dstest/aptos/configs}"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+CONFIG_BASE="${1:-$SCRIPT_DIR/configs}"
 
 if [ ! -d "$CONFIG_BASE" ]; then
     echo "[-] Config base directory not found: $CONFIG_BASE"

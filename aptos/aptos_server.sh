@@ -18,4 +18,4 @@ fi
 mkdir -p "$CONFIG_DIR/data"
 
 # Start the node - stdout/stderr go to dstest's capture files
-exec /home/luanli/aptos-core/target/release/aptos-node --config "$CONFIG_DIR/node.yaml"
+exec "${APTOS_NODE_BIN:?APTOS_NODE_BIN env var not set}" --config "$CONFIG_DIR/node.yaml"

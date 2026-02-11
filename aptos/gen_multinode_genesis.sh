@@ -3,13 +3,23 @@
 # Generate 3-node Aptos genesis for DSTest
 # Uses the full aptos CLI genesis workflow
 #
+# Expected environment variables (set by run.sh):
+#   APTOS_CORE       Path to aptos-core repository
+#   APTOS_CLI_BIN    Path to aptos CLI binary
+#   APTOS_NODE_BIN   Path to aptos-node binary
+#
 set -e
 
-APTOS="/home/luanli/aptos-core/target/release/aptos"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+
+# Resolve APTOS_CORE: env var > default (sibling of dstest root)
+DSTEST_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+APTOS_CORE="${APTOS_CORE:-$(cd "$DSTEST_ROOT/.." && pwd)/aptos-core}"
+APTOS="${APTOS_CLI_BIN:-$APTOS_CORE/target/release/aptos}"
+
 NUM_NODES=3
-BASE_DIR="/home/luanli/dstest/aptos/genesis_staging"
-FRAMEWORK_DIR="/home/luanli/aptos-core/aptos-move/framework/aptos-framework/releases/artifacts/current/build"
-CONFIGS_DIR="/home/luanli/dstest/aptos/configs"
+BASE_DIR="$SCRIPT_DIR/genesis_staging"
+CONFIGS_DIR="$SCRIPT_DIR/configs"
 
 echo "=========================================="
 echo "  Aptos 3-Node Genesis Generator"
@@ -84,13 +94,14 @@ LAYOUT_EOF
 echo "    layout.yaml created"
 
 # Copy framework - use head.mrb generated at build time
-FRAMEWORK_FILE="/home/luanli/aptos-core/target/release/build/aptos-cached-packages-e54d5ba808cf0535/out/head.mrb"
+FRAMEWORK_FILE=$(find "$APTOS_CORE/target/release/build" -name "head.mrb" 2>/dev/null | head -1)
 if [ ! -f "$FRAMEWORK_FILE" ]; then
     # Fallback: find the latest head.mrb under the target directory
-    FRAMEWORK_FILE=$(find /home/luanli/aptos-core/target -name "head.mrb" -newer /home/luanli/aptos-core/target/release/aptos-node 2>/dev/null | head -1)
+    APTOS_NODE_BIN_PATH="${APTOS_NODE_BIN:-$APTOS_CORE/target/release/aptos-node}"
+    FRAMEWORK_FILE=$(find "$APTOS_CORE/target" -name "head.mrb" -newer "$APTOS_NODE_BIN_PATH" 2>/dev/null | head -1)
 fi
 if [ ! -f "$FRAMEWORK_FILE" ]; then
-    FRAMEWORK_FILE=$(find /home/luanli/aptos-core/target -name "head.mrb" 2>/dev/null | head -1)
+    FRAMEWORK_FILE=$(find "$APTOS_CORE/target" -name "head.mrb" 2>/dev/null | head -1)
 fi
 if [ -n "$FRAMEWORK_FILE" ]; then
     cp "$FRAMEWORK_FILE" "$GIT_DIR/framework.mrb"
@@ -278,4 +289,4 @@ echo "Number of nodes: $NUM_NODES"
 echo "Waypoint: $WAYPOINT"
 echo ""
 echo "Next: run update_seed_addrs.py to update seeds"
-echo "Then: cd /home/luanli/dstest && ./cmd/dstest/dstest run -c aptos/aptos.yml"
+echo "Then: cd $DSTEST_ROOT && ./cmd/dstest/dstest run -c aptos/aptos.yml"
