@@ -94,13 +94,16 @@ LAYOUT_EOF
 echo "    layout.yaml created"
 
 # Copy framework - use head.mrb generated at build time
-# Priority: 1) stable cache dir  2) release build artifacts  3) any build artifact
+# Priority: 1) stable cache dir  2) release build artifacts  3) any build artifact  4) source cached-packages
 FRAMEWORK_FILE="$APTOS_CORE/target/.framework_cache/head.mrb"
 if [ ! -f "$FRAMEWORK_FILE" ]; then
     FRAMEWORK_FILE=$(find "$APTOS_CORE/target/release/build" -name "head.mrb" 2>/dev/null | head -1)
 fi
 if [ ! -f "$FRAMEWORK_FILE" ]; then
     FRAMEWORK_FILE=$(find "$APTOS_CORE/target" -name "head.mrb" 2>/dev/null | head -1)
+fi
+if [ ! -f "$FRAMEWORK_FILE" ]; then
+    FRAMEWORK_FILE="$APTOS_CORE/aptos-move/framework/cached-packages/src/head.mrb"
 fi
 if [ -f "$FRAMEWORK_FILE" ]; then
     cp "$FRAMEWORK_FILE" "$GIT_DIR/framework.mrb"

@@ -28,6 +28,6 @@ ProcessConfig:
   ClientScripts: []
   CleanScript: aptos/aptos_clean.sh
   ReplicaParams:
-    - "/home/luanli/dstest/aptos/configs/node0"
-    - "/home/luanli/dstest/aptos/configs/node1"
-    - "/home/luanli/dstest/aptos/configs/node2"
+    - "/Users/lli21/dstest/aptos/configs/node0"
+    - "/Users/lli21/dstest/aptos/configs/node1"
+    - "/Users/lli21/dstest/aptos/configs/node2"

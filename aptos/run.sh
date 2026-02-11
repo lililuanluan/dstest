@@ -23,6 +23,9 @@
 #
 set -e
 
+pip install pyyaml cryptography # use .venv python
+
+
 # ---- Derive all paths from script location ----
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 DSTEST_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
